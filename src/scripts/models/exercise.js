@@ -387,10 +387,9 @@ export default class Exercise {
 
     this.instance.attach(H5P.jQuery(this.instanceWrapper));
 
-    if (this.instance?.libraryInfo.machineName === 'H5P.Audio') {
-      if (!!window.chrome) {
-        this.instance.audio.style.height = '54px';
-      }
+    // H5P.Audio can render an unsupported media message without an audio element.
+    if (this.instance.libraryInfo.machineName === 'H5P.Audio' && window.chrome && this.instance.audio) {
+      this.instance.audio.style.height = '54px';
     }
 
     this.isAttached = true;

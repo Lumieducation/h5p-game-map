@@ -3,6 +3,27 @@ import { test, expect } from '@playwright/test';
 /** @constant {number} OVERLAY_OPENED_TIMEOUT_MS Timeout to wait to ensure overlay animation finished. */
 const OVERLAY_OPENED_TIMEOUT_MS = 1000;
 
+test('shows the audio fallback when there are no playable files', async ({ page }) => {
+  await page.goto('http://localhost:8080/view/h5p-game-map/test-1?session=null');
+  const map = page.frameLocator('.h5p-iframe').locator('.h5p-game-map-map').first();
+  const message = await map.evaluate(() => {
+    const game = H5P.instances[0];
+    const stage = game.params.gamemaps[0].elements[0];
+    const bundle = game.main.exerciseBundles.getExerciseBundle(stage.id);
+    bundle.params.contentsList = [{
+      contentType: {
+        library: 'H5P.Audio 1.5',
+        params: { files: [], audioNotSupported: 'No playable files' },
+        subContentId: H5P.createUUID(),
+      },
+    }];
+    bundle.reset();
+    return bundle.getDOM().querySelector('.h5p-audio-not-supported')?.textContent;
+  });
+
+  expect(message).toContain('No playable files');
+});
+
 // Just a demo for now ...
 test.describe('demo', () => {
   let page;
