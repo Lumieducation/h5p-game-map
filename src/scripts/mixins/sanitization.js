@@ -3,6 +3,13 @@ import Util from '@services/util.js';
 /** @constant {number} EXERCISE_SCREEN_ANIM_DURATION_MS Duration from CSS. */
 const EXERCISE_SCREEN_ANIM_DURATION_MS = 1000;
 
+/** @constant {number} DEFAULT_STAGE_WIDTH Stage width in percent used by the editor. */
+const DEFAULT_STAGE_WIDTH = 4.375;
+
+/** @constant {number} DEFAULT_MAP_RATIO Aspect ratio of a map without a background image. */
+// eslint-disable-next-line no-magic-numbers
+const DEFAULT_MAP_RATIO = 16 / 9;
+
 export default class Sanitization {
 
   /**
@@ -15,6 +22,7 @@ export default class Sanitization {
     const maps = this.params.gamemaps || [];
     maps.forEach((map) => {
       map.elements = map.elements ?? [];
+      this.sanitizeStageTelemetry(map);
 
       const advancedTextVersion = this.getAdvancedTextVersion(contentId);
       const maxElementIndex = map.elements.length - 1;
@@ -31,6 +39,35 @@ export default class Sanitization {
 
         return element;
       });
+    });
+  }
+
+  /**
+   * Fill missing positions and sizes before both stages and paths use them.
+   * @param {object} map Map parameters.
+   */
+  sanitizeStageTelemetry(map) {
+    const image = map.mapOptions?.backgroundSettings?.backgroundImage;
+    const ratio = image?.width && image.height ? image.width / image.height : DEFAULT_MAP_RATIO;
+    const size = map.elements.find((element) => element.telemetry?.width && element.telemetry.height)?.telemetry;
+
+    map.elements.forEach((element, index) => {
+      const { x, y, width, height } = element.telemetry ?? {};
+      if (x != null && y != null && width != null && height != null) {
+        return;
+      }
+
+      const stageWidth = width ?? size?.width ?? DEFAULT_STAGE_WIDTH;
+      const stageHeight = height ?? size?.height ?? stageWidth * ratio;
+
+      // Spread unplaced stages across the map instead of stacking them at its center.
+      element.telemetry = {
+        x: x ?? (100 - stageWidth) * (index + 1) / (map.elements.length + 1),
+        // eslint-disable-next-line no-magic-numbers
+        y: y ?? (100 - stageHeight) / 2,
+        width: stageWidth,
+        height: stageHeight,
+      };
     });
   }
 

@@ -3,6 +3,33 @@ import { test, expect } from '@playwright/test';
 /** @constant {number} OVERLAY_TIMEOUT_MS Timeout to wait to ensure overlay animation finished. */
 const OVERLAY_TIMEOUT_MS = 1000;
 
+test('places a stage with missing telemetry and keeps its path', async ({ page }) => {
+  await page.goto('http://localhost:8080/view/h5p-game-map/test-2?session=null');
+  const map = page.frameLocator('.h5p-iframe').locator('.h5p-game-map-map').first();
+  const result = await map.evaluate(() => {
+    const { contentId } = H5P.instances[0];
+    const params = JSON.parse(H5PIntegration.contents[`cid-${contentId}`].jsonContent);
+    const [first, second] = params.gamemaps[0].elements;
+    delete first.telemetry;
+    const game = new H5P.GameMap(params, contentId);
+    const currentMap = game.main.maps.getCurrent();
+    currentMap.paths.resizeAll({ mapSize: { width: 800, height: 450 } });
+
+    return {
+      first: first.telemetry,
+      second: second.telemetry,
+      pathWidth: currentMap.paths.getDOMs()[0].style.width,
+    };
+  });
+
+  expect(Number.isFinite(result.first.x)).toBe(true);
+  expect(Number.isFinite(result.first.y)).toBe(true);
+  expect(result.first.width).toBe(result.second.width);
+  expect(result.first.height).toBe(result.second.height);
+  expect(result.second.y).toBe(0);
+  expect(parseFloat(result.pathWidth)).toBeGreaterThan(0);
+});
+
 // Just a demo for now ...
 test.describe('whole tour', () => {
   let page;
