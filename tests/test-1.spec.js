@@ -236,3 +236,30 @@ test.describe('demo', () => {
   });
 });
 
+test('keeps the other exercises when a runnable is unavailable', async ({ page }) => {
+  await page.goto('http://localhost:8080/view/h5p-game-map/test-1?session=null');
+  const map = page.frameLocator('.h5p-iframe').locator('.h5p-game-map-map').first();
+  const result = await map.evaluate(() => {
+    const game = H5P.instances[0];
+    const stage = game.params.gamemaps[0].elements[0];
+    const bundle = game.main.exerciseBundles.getExerciseBundle(stage.id);
+    bundle.params.contentsList.push({
+      contentType: { library: 'H5P.Unavailable 1.0', params: {}, subContentId: H5P.createUUID() },
+    });
+
+    bundle.reset();
+    bundle.start();
+    bundle.showSolutions();
+    bundle.reset();
+    bundle.start();
+
+    return {
+      texts: Array.from(bundle.getDOM().querySelectorAll('.h5p-game-map-exercise-instance'), (el) => el.textContent),
+      missingContent: game.dictionary.get('l10n.missingContent'),
+      completed: bundle.getCurrentState().isCompleted,
+    };
+  });
+
+  expect(result.texts).toEqual([expect.stringContaining('Greenland'), result.missingContent]);
+  expect(result.completed).toBe(true);
+});

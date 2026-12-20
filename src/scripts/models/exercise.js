@@ -90,6 +90,9 @@ export default class Exercise {
     }
 
     if (!this.instance) {
+      // Keep the slot in the bundle even when H5P could not create the runnable.
+      this.instanceWrapper.textContent = this.params.dictionary.get('l10n.missingContent');
+      this.params.livesSettings = { livesMode: 'never' };
       return;
     }
 
@@ -381,8 +384,8 @@ export default class Exercise {
    * Attach instance to DOM.
    */
   attachInstance() {
-    if (this.isAttached) {
-      return; // Already attached. Listeners would go missing on re-attaching.
+    if (!this.instance || this.isAttached) {
+      return;
     }
 
     this.instance.attach(H5P.jQuery(this.instanceWrapper));

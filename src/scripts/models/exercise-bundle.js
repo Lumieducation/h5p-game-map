@@ -63,6 +63,7 @@ export default class ExerciseBundle extends H5P.EventDispatcher {
    */
   rebuild() {
     this.exercises = [];
+    this.isAttached = false;
 
     const contentSelector =
       this.params.previousState.pickedContentIndexes ?? this.params.stageBehaviour.randomExerciseCount;
